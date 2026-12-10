@@ -74,7 +74,7 @@ jobs:
           cache-to: type=gha,mode=max
 
       - name: Security Scan Backend Image (Trivy)
-        uses: aquasecurity/trivy-action@0.35.0
+        uses: aquasecurity/trivy-action@v0.35.0
         with:
           image-ref: ${{ secrets.DOCKERHUB_USERNAME }}/mern-backend:${{ github.sha }}
           format: "table"
@@ -83,7 +83,7 @@ jobs:
           severity: "CRITICAL"
 
       - name: Security Scan Frontend Image (Trivy)
-        uses: aquasecurity/trivy-action@0.35.0
+        uses: aquasecurity/trivy-action@v0.35.0
         with:
           image-ref: ${{ secrets.DOCKERHUB_USERNAME }}/mern-frontend:${{ github.sha }}
           format: "table"
@@ -94,8 +94,8 @@ jobs:
       - name: Push Images to Docker Hub
         if: github.event_name == 'push'
         run: |
-          docker tag ${{ secrets.DOCKERHUB_USERNAME }}/mern-backend:${{ github.sha }} ${{ secrets.DOCKERHUB_USERNAME }}/mern-backend:latest
-          docker tag ${{ secrets.DOCKERHUB_USERNAME }}/mern-frontend:${{ github.sha }} ${{ secrets.DOCKERHUB_USERNAME }}/mern-frontend:latest
+          docker tag ${{ secrets.DOCKERHUB_USERNAME }}/mern-backend:${{ github.sha }}${{ secrets.DOCKERHUB_USERNAME }}/mern-backend:latest
+          docker tag ${{ secrets.DOCKERHUB_USERNAME }}/mern-frontend:${{ github.sha }}${{ secrets.DOCKERHUB_USERNAME }}/mern-frontend:latest
           docker push ${{ secrets.DOCKERHUB_USERNAME }}/mern-backend:${{ github.sha }}
           docker push ${{ secrets.DOCKERHUB_USERNAME }}/mern-backend:latest
           docker push ${{ secrets.DOCKERHUB_USERNAME }}/mern-frontend:${{ github.sha }}
@@ -104,35 +104,4 @@ jobs:
   # Stage 6: Deploy to AWS EC2 & Run Smoke Test
   deploy:
     needs: [build-scan-push]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-- name: Copy docker-compose.prod.yml to EC2
-     uses: appleboy/scp-action@v0.1.7
-     with:
-       host: ${{ secrets.EC2_HOST }}
-       username: ${{ secrets.EC2_USER }}
-       key: ${{ secrets.EC2_SSH_KEY }}
-       source: "docker-compose.prod.yml"
-       target: "/home/ubuntu/mern-app"
-
-      - name: Pull & Restart Containers on EC2
-        uses: appleboy/ssh-action@v1.2.0
-        with:
-          host: ${{ secrets.EC2_HOST }}
-          username: ${{ secrets.EC2_USER }}
-          key: ${{ secrets.EC2_SSH_KEY }}
-          script: |
-            cd ~/mern-app
-            export DOCKERHUB_USERNAME=${{ secrets.DOCKERHUB_USERNAME }}
-            export IMAGE_TAG=${{ github.sha }}
-            docker compose -f docker-compose.prod.yml pull
-            docker compose -f docker-compose.prod.yml up -d
-            docker image prune -f
-
-      - name: Post-Deploy Smoke Test
-        run: |
-          sleep 10
-          curl --fail --silent --show-error http://${{ secrets.EC2_HOST }}/api/health
+    if:
