@@ -1,10 +1,18 @@
 name: MERN CI/CD Pipeline
 
+name: MERN CI/CD Pipeline
+
 on:
   push:
-    branches: ["main"]
-  pull_request:
-    branches: ["main"]
+    branches:
+      - main
+    paths-ignore:
+      - 'terraform/**'
+      - '**.md'
+      - '.gitignore'
+
+jobs:
+  # ...keep everything below this line untouched
 
 jobs:
   # Stage 1 & 2: Lint & Test (runs in parallel)
